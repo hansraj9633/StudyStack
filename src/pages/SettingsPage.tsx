@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Download, Moon, Sun, Trash2 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
@@ -28,6 +28,14 @@ export const SettingsPage: React.FC = () => {
   const [saved, setSaved] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [resetNotice, setResetNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!profile) return;
+    setDailyTarget(String(profile.dailyTargetMinutes || 60));
+    setNotificationsEnabled(profile.notificationsEnabled ?? true);
+    setReminderTime(profile.dailyReminderTime || '19:30');
+    setWeeklySummary(profile.weeklySummaryEnabled ?? true);
+  }, [profile?.uid, profile?.updatedAt]);
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -27,7 +27,17 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../firebase';
-import { createSeedWorkspace } from '../data/seedWorkspace';
+import {
+  createEmptyWorkspace,
+  LEGACY_SEED_BOOKMARK_IDS,
+  LEGACY_SEED_COURSE_IDS,
+  LEGACY_SEED_LESSON_TUPLES,
+  LEGACY_SEED_MODULE_PAIRS,
+  LEGACY_SEED_NOTE_IDS,
+  LEGACY_SEED_NOTIFICATION_IDS,
+  LEGACY_SEED_PLANNER_IDS,
+  LEGACY_SEED_SESSION_IDS,
+} from '../data/seedWorkspace';
 import type {
   Bookmark,
   Course,
@@ -48,7 +58,9 @@ import { formatDateKey } from '../utils/analytics';
 import { clampString, FIELD_LIMITS, generateRecordId, sanitizeTags } from '../utils/validation';
 import { buildCanonicalYouTubeUrl, extractYouTubeVideoId } from '../utils/youtube';
 
-const DEMO_STORAGE_KEY = 'study_workspace_demo_v1';
+const DEMO_STORAGE_KEY = 'studystack_local_v1';
+const LEGACY_DEMO_STORAGE_KEY = 'study_workspace_demo_v1';
+const SEED_CLEANUP_PREFIX = 'studystack_seed_cleaned_v1:';
 
 export interface TimerState {
   preset: TimerPresetId;
@@ -226,12 +238,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       params.get('autostart') === '1' || localStorage.getItem('study_workspace_mode') === 'demo';
     if (!shouldDemo) return null;
     try {
+      localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
       const saved = localStorage.getItem(DEMO_STORAGE_KEY);
       if (saved) return JSON.parse(saved) as WorkspaceSnapshot;
     } catch {
-      // fall back to fresh seed
+      // fall back to fresh empty workspace
     }
-    return createSeedWorkspace('demo_student', 'Alex Rivera', 'alex.rivera@studyworkspace.app', '', true);
+    return createEmptyWorkspace('demo_student', 'Student', 'local@studystack.app', '', true);
   });
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -285,8 +298,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => unsub();
   }, []);
 
-  // Seed brand-new authenticated user on first login
-  const ensureFirestoreSeed = useCallback(async (user: User) => {
+  // Create profile doc on first login and purge any legacy pre-seeded sample docs once
+  const ensureFirestoreUserDoc = useCallback(async (user: User) => {
     const userRef = doc(db, 'users', user.uid);
     let snap;
     try {
@@ -295,88 +308,130 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       handleFirestoreError(err, OperationType.GET, `users/${user.uid}`);
     }
 
-    if (snap && snap.exists()) return;
+    if (!snap || !snap.exists()) {
+      const safeEmail = clampString(user.email || 'student@studystack.app', 254);
+      const emptyWorkspace = createEmptyWorkspace(
+        user.uid,
+        clampString(
+          user.displayName || user.email?.split('@')[0] || 'Student',
+          FIELD_LIMITS.displayNameMax
+        ) || 'Student',
+        safeEmail.length >= 3 ? safeEmail : 'student@studystack.app',
+        (user.photoURL || '').slice(0, 1024),
+        false
+      );
+      emptyWorkspace.profile.language =
+        clampString(emptyWorkspace.profile.language || 'English', 20) || 'English';
+      emptyWorkspace.profile.timezone =
+        clampString(emptyWorkspace.profile.timezone || 'UTC', 64) || 'UTC';
 
-    const safeEmail = clampString(user.email || 'student@studyworkspace.app', 254);
-    const seed = createSeedWorkspace(
-      user.uid,
-      clampString(user.displayName || user.email?.split('@')[0] || 'Student', FIELD_LIMITS.displayNameMax) || 'Student',
-      safeEmail.length >= 3 ? safeEmail : 'student@studyworkspace.app',
-      (user.photoURL || '').slice(0, 1024),
-      false
-    );
-    seed.profile.language = clampString(seed.profile.language || 'English', 20) || 'English';
-    seed.profile.timezone = clampString(seed.profile.timezone || 'UTC', 64) || 'UTC';
-
-    const batch = writeBatch(db);
-    batch.set(userRef, {
-      ...seed.profile,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
-
-    for (const c of seed.courses) {
-      batch.set(doc(db, 'users', user.uid, 'courses', c.id), {
-        ...c,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const m of seed.modules) {
-      batch.set(doc(db, 'users', user.uid, 'courses', m.courseId, 'modules', m.id), {
-        ...m,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const l of seed.lessons) {
-      batch.set(
-        doc(db, 'users', user.uid, 'courses', l.courseId, 'modules', l.moduleId, 'lessons', l.id),
-        {
-          ...l,
+      try {
+        await setDoc(userRef, {
+          ...emptyWorkspace.profile,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
-        }
-      );
-    }
-    for (const n of seed.notes) {
-      batch.set(doc(db, 'users', user.uid, 'notes', n.id), {
-        ...n,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const b of seed.bookmarks) {
-      batch.set(doc(db, 'users', user.uid, 'bookmarks', b.id), {
-        ...b,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const p of seed.planner) {
-      batch.set(doc(db, 'users', user.uid, 'planner', p.id), {
-        ...p,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    for (const notif of seed.notifications) {
-      batch.set(doc(db, 'users', user.uid, 'notifications', notif.id), {
-        ...notif,
-        createdAt: serverTimestamp(),
-      });
-    }
-    for (const ses of seed.studySessions) {
-      batch.set(doc(db, 'users', user.uid, 'studySessions', ses.id), {
-        ...ses,
-        createdAt: serverTimestamp(),
-      });
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
+      }
+      try {
+        localStorage.setItem(`${SEED_CLEANUP_PREFIX}${user.uid}`, '1');
+      } catch {
+        // ignore storage errors
+      }
+      return;
     }
 
+    // One-time cleanup for accounts created when sample seed data was auto-written
+    if (!user.emailVerified) return;
+    const cleanupKey = `${SEED_CLEANUP_PREFIX}${user.uid}`;
     try {
-      await batch.commit();
-    } catch (err) {
-      handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
+      if (localStorage.getItem(cleanupKey) === '1') return;
+    } catch {
+      // continue cleanup attempt
+    }
+
+    const deleteIfExists = async (pathSegments: [string, ...string[]]) => {
+      try {
+        const ref = doc(db, ...pathSegments);
+        const docSnap = await getDoc(ref);
+        if (docSnap.exists()) {
+          await deleteDoc(ref);
+        }
+      } catch {
+        // ignore missing or inaccessible legacy records
+      }
+    };
+
+    try {
+      for (const l of LEGACY_SEED_LESSON_TUPLES) {
+        await deleteIfExists([
+          'users',
+          user.uid,
+          'courses',
+          l.courseId,
+          'modules',
+          l.moduleId,
+          'lessons',
+          l.id,
+        ]);
+      }
+
+      for (const m of LEGACY_SEED_MODULE_PAIRS) {
+        const modRef = doc(db, 'users', user.uid, 'courses', m.courseId, 'modules', m.id);
+        const modSnap = await getDoc(modRef);
+        if (modSnap.exists()) {
+          const remainingLessons = await getDocs(
+            query(
+              collection(db, 'users', user.uid, 'courses', m.courseId, 'modules', m.id, 'lessons'),
+              where('userId', '==', user.uid)
+            )
+          );
+          if (remainingLessons.empty) {
+            await deleteDoc(modRef);
+          }
+        }
+      }
+
+      for (const courseId of LEGACY_SEED_COURSE_IDS) {
+        const courseRef = doc(db, 'users', user.uid, 'courses', courseId);
+        const courseSnap = await getDoc(courseRef);
+        if (courseSnap.exists()) {
+          const remainingMods = await getDocs(
+            query(
+              collection(db, 'users', user.uid, 'courses', courseId, 'modules'),
+              where('userId', '==', user.uid)
+            )
+          );
+          if (remainingMods.empty) {
+            await deleteDoc(courseRef);
+          }
+        }
+      }
+
+      for (const noteId of LEGACY_SEED_NOTE_IDS) {
+        await deleteIfExists(['users', user.uid, 'notes', noteId]);
+      }
+      for (const bmId of LEGACY_SEED_BOOKMARK_IDS) {
+        await deleteIfExists(['users', user.uid, 'bookmarks', bmId]);
+      }
+      for (const sesId of LEGACY_SEED_SESSION_IDS) {
+        await deleteIfExists(['users', user.uid, 'studySessions', sesId]);
+      }
+      for (const planId of LEGACY_SEED_PLANNER_IDS) {
+        await deleteIfExists(['users', user.uid, 'planner', planId]);
+      }
+      for (const notifId of LEGACY_SEED_NOTIFICATION_IDS) {
+        await deleteIfExists(['users', user.uid, 'notifications', notifId]);
+      }
+
+      try {
+        localStorage.setItem(cleanupKey, '1');
+      } catch {
+        // ignore storage errors
+      }
+    } catch {
+      // do not block user workspace initialization on legacy cleanup
     }
   }, []);
 
@@ -408,13 +463,13 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const init = async () => {
       try {
-        await ensureFirestoreSeed(firebaseUser);
+        await ensureFirestoreUserDoc(firebaseUser);
       } catch (err) {
         console.error(err);
       }
       if (cancelled) return;
 
-      const defaultShell = createSeedWorkspace(
+      const defaultShell = createEmptyWorkspace(
         uid,
         firebaseUser.displayName || 'Student',
         firebaseUser.email || '',
@@ -710,7 +765,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       cancelled = true;
       if (cleanup) cleanup();
     };
-  }, [authReady, firebaseUser, ensureFirestoreSeed]);
+  }, [authReady, firebaseUser, ensureFirestoreUserDoc]);
 
   const activeUserId = firebaseUser?.uid || (isDemoMode ? 'demo_student' : '');
 
@@ -857,6 +912,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const enterDemoWorkspace = useCallback(() => {
     localStorage.setItem('study_workspace_mode', 'demo');
+    localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
     setIsDemoMode(true);
     try {
       const saved = localStorage.getItem(DEMO_STORAGE_KEY);
@@ -868,7 +924,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       // ignore
     }
     setWorkspace(
-      createSeedWorkspace('demo_student', 'Alex Rivera', 'alex.rivera@studyworkspace.app', '', true)
+      createEmptyWorkspace('demo_student', 'Student', 'local@studystack.app', '', true)
     );
   }, []);
 
@@ -884,6 +940,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const deleteAccountData = useCallback(async () => {
     if (isDemoMode) {
       localStorage.removeItem(DEMO_STORAGE_KEY);
+      localStorage.removeItem(LEGACY_DEMO_STORAGE_KEY);
       localStorage.removeItem('study_workspace_mode');
       setIsDemoMode(false);
       setWorkspace(null);
@@ -926,7 +983,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const safeLang = clampString(updates.language ?? workspace.profile.language, 20);
       const safeTz = clampString(updates.timezone ?? workspace.profile.timezone, 64);
       const safeEmail = clampString(
-        updates.email ?? workspace.profile.email ?? firebaseUser?.email ?? 'student@studyworkspace.app',
+        updates.email ?? workspace.profile.email ?? firebaseUser?.email ?? 'student@studystack.app',
         254
       );
       const merged: UserProfile = {
@@ -935,7 +992,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         displayName:
           clampString(updates.displayName ?? workspace.profile.displayName, FIELD_LIMITS.displayNameMax) ||
           'Student',
-        email: safeEmail.length >= 3 ? safeEmail : 'student@studyworkspace.app',
+        email: safeEmail.length >= 3 ? safeEmail : 'student@studystack.app',
         photoURL: (updates.photoURL ?? workspace.profile.photoURL ?? '').slice(0, 1024),
         interests: sanitizeTags(updates.interests ?? workspace.profile.interests),
         dailyTargetMinutes: safeTarget,

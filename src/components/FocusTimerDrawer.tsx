@@ -268,11 +268,15 @@ export const FocusTimerDrawer: React.FC<FocusTimerDrawerProps> = ({ isOpen, onCl
             onChange={(e) => setTimerLinkedCourse(e.target.value)}
             className="w-full rounded-xl border border-slate-200 dark:border-[#253241] bg-slate-50 dark:bg-[#111B28] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F0F5F7]"
           >
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
+            {courses.length === 0 ? (
+              <option value="">General Study (no course linked)</option>
+            ) : (
+              courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.title}
+                </option>
+              ))
+            )}
           </select>
         </div>
 

@@ -141,7 +141,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthent
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Alex Rivera"
+                placeholder="Your full name"
                 className="w-full rounded-xl border border-slate-200 dark:border-[#253241] bg-slate-50 dark:bg-[#070D15] px-3 py-2 text-sm text-slate-900 dark:text-[#F0F5F7] focus:outline-none focus:border-emerald-600 dark:focus:border-[#50E79A]"
               />
             </div>
@@ -229,7 +229,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onAuthent
             onClick={handleDemo}
             className="w-full flex items-center justify-center gap-2 rounded-xl py-2 text-xs font-medium text-emerald-700 dark:text-[#50E79A] hover:bg-emerald-50 dark:hover:bg-[#172231] transition-colors"
           >
-            <span>Explore Interactive Local Workspace</span>
+            <span>Open Local Workspace</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

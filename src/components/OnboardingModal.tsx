@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Check } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
 import type { StudySchedulePreference } from '../types/study';
@@ -21,14 +21,20 @@ export const OnboardingModal: React.FC = () => {
   const profile = workspace?.profile;
 
   const [displayName, setDisplayName] = useState(profile?.displayName || '');
-  const [interests, setInterests] = useState<string[]>(
-    profile?.interests?.length ? profile.interests : ['Civil Engineering', 'Machine Learning']
-  );
+  const [interests, setInterests] = useState<string[]>(profile?.interests ?? []);
   const [dailyTargetMinutes, setDailyTargetMinutes] = useState(profile?.dailyTargetMinutes || 60);
   const [preferredSchedule, setPreferredSchedule] = useState<StudySchedulePreference>(
     profile?.preferredSchedule || 'evening'
   );
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!profile) return;
+    setDisplayName(profile.displayName || '');
+    setInterests(profile.interests ?? []);
+    setDailyTargetMinutes(profile.dailyTargetMinutes || 60);
+    setPreferredSchedule(profile.preferredSchedule || 'evening');
+  }, [profile?.uid, profile?.updatedAt]);
 
   if (!profile || profile.onboardingCompleted) return null;
 

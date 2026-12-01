@@ -246,7 +246,9 @@ export const LearningRoomPage: React.FC = () => {
 
         {courseModules.length === 0 ? (
           <p className="text-xs text-slate-500 dark:text-[#91A0B2]">
-            No chapters added to this course yet.
+            {activeCourse
+              ? 'No chapters added to this course yet.'
+              : 'No courses yet. Click Add Video to create your first lesson.'}
           </p>
         ) : (
           <div className="space-y-3">

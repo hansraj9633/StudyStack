@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Award, BarChart3, CalendarDays, LogOut, Settings } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
@@ -21,6 +21,15 @@ export const ProfilePage: React.FC = () => {
   const [interestsStr, setInterestsStr] = useState(profile?.interests.join(', ') || '');
   const [savedMsg, setSavedMsg] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
+
+  useEffect(() => {
+    if (!profile) return;
+    setDisplayName(profile.displayName || '');
+    setLanguage(profile.language || 'English');
+    setTimezone(profile.timezone || 'UTC');
+    setPreferredSchedule(profile.preferredSchedule || 'evening');
+    setInterestsStr((profile.interests ?? []).join(', '));
+  }, [profile?.uid, profile?.updatedAt]);
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,7 +106,7 @@ export const ProfilePage: React.FC = () => {
                 {profile?.displayName}
               </h2>
               <p className="text-xs text-slate-500 dark:text-[#91A0B2]">
-                {profile?.email} · {isDemoMode ? 'Local Preview Mode' : 'Cloud Firestore Synced'}
+                {profile?.email} · {isDemoMode ? 'Local Workspace' : 'Cloud Firestore Synced'}
               </p>
             </div>
           </div>

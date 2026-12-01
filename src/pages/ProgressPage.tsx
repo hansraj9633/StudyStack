@@ -154,47 +154,53 @@ export const ProgressPage: React.FC = () => {
           <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F0F5F7]">
             Course-Wise Progress
           </h2>
-          <div className="space-y-4">
-            {courses.map((course) => {
-              const stats = getCourseCompletion(course.id, lessons);
-              const isDone = stats.total > 0 && stats.completed === stats.total;
-              return (
-                <div key={course.id} className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div>
-                      <span className="font-semibold text-slate-900 dark:text-[#F0F5F7]">
-                        {course.title}
-                      </span>
-                      <span className="text-slate-500 dark:text-[#91A0B2] ml-2">
-                        {course.category}
-                      </span>
+          {courses.length === 0 ? (
+            <p className="text-xs text-slate-500 dark:text-[#91A0B2]">
+              No courses yet. Create a course and complete video lessons to track per-course progress and unlock completion records.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {courses.map((course) => {
+                const stats = getCourseCompletion(course.id, lessons);
+                const isDone = stats.total > 0 && stats.completed === stats.total;
+                return (
+                  <div key={course.id} className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span className="font-semibold text-slate-900 dark:text-[#F0F5F7]">
+                          {course.title}
+                        </span>
+                        <span className="text-slate-500 dark:text-[#91A0B2] ml-2">
+                          {course.category}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-slate-600 dark:text-[#91A0B2]">
+                          {stats.completed}/{stats.total} lessons · {stats.percent}%
+                        </span>
+                        {isDone && (
+                          <button
+                            type="button"
+                            onClick={() => setCertCourseId(course.id)}
+                            className="inline-flex items-center gap-1 text-emerald-700 dark:text-[#50E79A] font-medium hover:underline"
+                          >
+                            <Award className="w-3.5 h-3.5" />
+                            <span>Certificate</span>
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-slate-600 dark:text-[#91A0B2]">
-                        {stats.completed}/{stats.total} lessons · {stats.percent}%
-                      </span>
-                      {isDone && (
-                        <button
-                          type="button"
-                          onClick={() => setCertCourseId(course.id)}
-                          className="inline-flex items-center gap-1 text-emerald-700 dark:text-[#50E79A] font-medium hover:underline"
-                        >
-                          <Award className="w-3.5 h-3.5" />
-                          <span>Certificate</span>
-                        </button>
-                      )}
+                    <div className="h-2 rounded-full bg-slate-100 dark:bg-[#172231] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#50E79A]"
+                        style={{ width: `${stats.percent}%` }}
+                      />
                     </div>
                   </div>
-                  <div className="h-2 rounded-full bg-slate-100 dark:bg-[#172231] overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-[#50E79A]"
-                      style={{ width: `${stats.percent}%` }}
-                    />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       </div>
 

@@ -266,8 +266,37 @@ export const DashboardPage: React.FC = () => {
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {activeCourses.slice(0, 6).map((course) => {
+          {activeCourses.length === 0 ? (
+            <div className="rounded-2xl border border-slate-200 dark:border-[#253241] bg-white dark:bg-[#111B28] p-8 text-center space-y-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-[#172231] flex items-center justify-center text-emerald-600 dark:text-[#50E79A] mx-auto">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-[#F0F5F7]">
+                No courses yet
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-[#91A0B2] max-w-md mx-auto">
+                Create a personal course to organize YouTube lectures into chapters, or add a video directly to get started.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowCreateCourse(true)}
+                  className="px-4 py-2 rounded-xl bg-[#50E79A] text-[#070D15] text-xs font-semibold hover:bg-[#35D9B9]"
+                >
+                  Create Course
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddVideo(true)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 dark:border-[#253241] text-xs font-medium text-slate-700 dark:text-[#F0F5F7] hover:bg-slate-100 dark:hover:bg-[#172231]"
+                >
+                  Add Video Lesson
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {activeCourses.slice(0, 6).map((course) => {
               const stats = getCourseCompletion(course.id, lessons);
               const firstLesson = lessons
                 .filter((l) => l.courseId === course.id)
@@ -333,9 +362,10 @@ export const DashboardPage: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         {/* Bottom Grid: Study Activity Chart, Recent Notes, Upcoming Plan, Achievements */}

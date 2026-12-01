@@ -211,11 +211,15 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                 onChange={(e) => setCourseId(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 dark:border-[#253241] bg-slate-50 dark:bg-[#070D15] px-3 py-2.5 text-sm text-slate-900 dark:text-[#F0F5F7] focus:outline-none focus:border-emerald-600 dark:focus:border-[#50E79A]"
               >
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
+                {courses.length === 0 ? (
+                  <option value="">My Video Study Course (auto-create)</option>
+                ) : (
+                  courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 

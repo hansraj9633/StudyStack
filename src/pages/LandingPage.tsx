@@ -78,7 +78,7 @@ export const LandingPage: React.FC = () => {
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-[#253241] bg-[#111B28] text-sm font-medium text-[#F0F5F7] hover:bg-[#172231] transition-colors whitespace-nowrap"
               >
                 <Play className="w-4 h-4 text-[#50E79A]" />
-                <span>Try Interactive Workspace</span>
+                <span>Open Local Workspace</span>
               </button>
               <PWAInstallButton variant="compact" />
             </div>
@@ -238,7 +238,7 @@ export const LandingPage: React.FC = () => {
                 Ready to organize your video lessons?
               </h2>
               <p className="text-sm text-[#91A0B2]">
-                Sign in with Google or explore the interactive local workspace immediately with sample courses preloaded.
+                Sign in with Google to sync across devices, or open a private local workspace right away.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
