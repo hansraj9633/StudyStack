@@ -1,0 +1,6 @@
+{
+  "name": "Study Workspace",
+  "description": "Personal video learning workspace to organize YouTube lessons into structured courses, take timestamped notes, and track daily study progress.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
